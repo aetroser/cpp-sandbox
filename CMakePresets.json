@@ -1,0 +1,162 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": { "CMAKE_EXPORT_COMPILE_COMMANDS": "ON" }
+    },
+    {
+      "name": "windows-base",
+      "hidden": true,
+      "inherits": "base",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+      "architecture": { "value": "x64", "strategy": "external" },
+      "cacheVariables": { "CMAKE_CXX_COMPILER": "cl" }
+    },
+    {
+      "name": "linux-base",
+      "hidden": true,
+      "inherits": "base",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "vendor": {
+        "microsoft.com/VisualStudioSettings/CMake/1.0": { "hostOS": [ "Linux" ] },
+        "microsoft.com/VisualStudioRemoteSettings/CMake/1.0": { "sourceDir": "$env{HOME}/.vs/$ms{projectDirName}" }
+      }
+    },
+
+    {
+      "name": "msvc-debug",
+      "displayName": "MSVC Debug (warnings)",
+      "inherits": "windows-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "msvc-asan",
+      "displayName": "MSVC Debug + AddressSanitizer",
+      "inherits": "msvc-debug",
+      "cacheVariables": { "SANDBOX_ENABLE_ASAN": "ON" }
+    },
+    {
+      "name": "msvc-hardened",
+      "displayName": "MSVC Release (hardened)",
+      "inherits": "windows-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "msvc-analyze",
+      "displayName": "MSVC Debug + /analyze + clang-tidy",
+      "inherits": "msvc-debug",
+      "cacheVariables": {
+        "SANDBOX_ENABLE_MSVC_ANALYZE": "ON",
+        "SANDBOX_ENABLE_CLANG_TIDY": "ON"
+      }
+    },
+
+    {
+      "name": "linux-gcc-debug",
+      "displayName": "GCC Debug (warnings + checked STL)",
+      "inherits": "linux-base",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "g++",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "SANDBOX_STL_DEBUG": "ON"
+      }
+    },
+    {
+      "name": "linux-clang-debug",
+      "displayName": "Clang Debug (warnings + checked STL)",
+      "inherits": "linux-base",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "SANDBOX_STL_DEBUG": "ON"
+      }
+    },
+    {
+      "name": "linux-gcc-hardened",
+      "displayName": "GCC Release (hardened; also shows the -O2-only warnings)",
+      "inherits": "linux-base",
+      "cacheVariables": { "CMAKE_CXX_COMPILER": "g++", "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "linux-clang-hardened",
+      "displayName": "Clang Release (hardened; also shows the -O2-only warnings)",
+      "inherits": "linux-base",
+      "cacheVariables": { "CMAKE_CXX_COMPILER": "clang++", "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "linux-gcc-asan-ubsan",
+      "displayName": "GCC Debug + ASan + UBSan + checked STL",
+      "inherits": "linux-base",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "g++",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "SANDBOX_ENABLE_ASAN": "ON",
+        "SANDBOX_ENABLE_UBSAN": "ON",
+        "SANDBOX_STL_DEBUG": "ON"
+      }
+    },
+    {
+      "name": "linux-clang-asan-ubsan",
+      "displayName": "Clang Debug + ASan + UBSan + checked STL",
+      "inherits": "linux-base",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "SANDBOX_ENABLE_ASAN": "ON",
+        "SANDBOX_ENABLE_UBSAN": "ON",
+        "SANDBOX_STL_DEBUG": "ON"
+      }
+    },
+    {
+      "name": "linux-clang-tsan",
+      "displayName": "Clang Debug + ThreadSanitizer",
+      "inherits": "linux-base",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "SANDBOX_ENABLE_TSAN": "ON"
+      }
+    },
+    {
+      "name": "linux-clang-fuzz",
+      "displayName": "Clang RelWithDebInfo (builds *-fuzz targets)",
+      "inherits": "linux-base",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
+    },
+    {
+      "name": "linux-analyze",
+      "displayName": "Clang Debug + clang-tidy + cppcheck",
+      "inherits": "linux-base",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "SANDBOX_ENABLE_CLANG_TIDY": "ON",
+        "SANDBOX_ENABLE_CPPCHECK": "ON"
+      }
+    }
+  ],
+
+  "buildPresets": [
+    { "name": "msvc-debug",            "configurePreset": "msvc-debug" },
+    { "name": "msvc-asan",             "configurePreset": "msvc-asan" },
+    { "name": "msvc-hardened",         "configurePreset": "msvc-hardened" },
+    { "name": "msvc-analyze",          "configurePreset": "msvc-analyze" },
+    { "name": "linux-gcc-debug",       "configurePreset": "linux-gcc-debug" },
+    { "name": "linux-clang-debug",     "configurePreset": "linux-clang-debug" },
+    { "name": "linux-gcc-hardened",    "configurePreset": "linux-gcc-hardened" },
+    { "name": "linux-clang-hardened",  "configurePreset": "linux-clang-hardened" },
+    { "name": "linux-gcc-asan-ubsan",  "configurePreset": "linux-gcc-asan-ubsan" },
+    { "name": "linux-clang-asan-ubsan","configurePreset": "linux-clang-asan-ubsan" },
+    { "name": "linux-clang-tsan",      "configurePreset": "linux-clang-tsan" },
+    { "name": "linux-clang-fuzz",      "configurePreset": "linux-clang-fuzz" },
+    { "name": "linux-analyze",         "configurePreset": "linux-analyze" }
+  ]
+}
