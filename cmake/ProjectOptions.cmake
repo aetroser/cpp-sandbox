@@ -259,8 +259,11 @@ elseif(SANDBOX_ENABLE_HARDENING)
       /sdl /GS
       "$<$<NOT:$<CONFIG:Debug>>:/guard:cf>")      # CFG is incompatible with incremental linking
     target_link_options(sandbox_hardening INTERFACE
-      /DYNAMICBASE /HIGHENTROPYVA /NXCOMPAT
+      /DYNAMICBASE /NXCOMPAT
       "$<$<NOT:$<CONFIG:Debug>>:/GUARD:CF>")
+    if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+      target_link_options(sandbox_hardening INTERFACE /HIGHENTROPYVA)   # 64-bit images only (LNK1246 on x86)
+    endif()
     if(CMAKE_SYSTEM_PROCESSOR MATCHES "AMD64|x86_64|X86|x86")
       target_link_options(sandbox_hardening INTERFACE /CETCOMPAT)   # shadow stack
     endif()
