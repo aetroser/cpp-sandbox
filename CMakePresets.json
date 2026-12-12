@@ -15,7 +15,7 @@
       "inherits": "base",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
       "architecture": { "value": "x86", "strategy": "external" },
-      "cacheVariables": { "CMAKE_CXX_COMPILER": "cl" }
+      "cacheVariables": { "CMAKE_C_COMPILER": "cl", "CMAKE_CXX_COMPILER": "cl" }
     },
     {
       "name": "linux-base",
@@ -61,7 +61,7 @@
       "displayName": "GCC Debug (warnings + checked STL)",
       "inherits": "linux-base",
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "g++",
+        "CMAKE_C_COMPILER": "gcc", "CMAKE_CXX_COMPILER": "g++",
         "CMAKE_BUILD_TYPE": "Debug",
         "SANDBOX_STL_DEBUG": "ON"
       }
@@ -71,7 +71,7 @@
       "displayName": "Clang Debug (warnings + checked STL)",
       "inherits": "linux-base",
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_C_COMPILER": "clang", "CMAKE_CXX_COMPILER": "clang++",
         "CMAKE_BUILD_TYPE": "Debug",
         "SANDBOX_STL_DEBUG": "ON"
       }
@@ -80,20 +80,20 @@
       "name": "linux-gcc-hardened",
       "displayName": "GCC Release (hardened; also shows the -O2-only warnings)",
       "inherits": "linux-base",
-      "cacheVariables": { "CMAKE_CXX_COMPILER": "g++", "CMAKE_BUILD_TYPE": "Release" }
+      "cacheVariables": { "CMAKE_C_COMPILER": "gcc", "CMAKE_CXX_COMPILER": "g++", "CMAKE_BUILD_TYPE": "Release" }
     },
     {
       "name": "linux-clang-hardened",
       "displayName": "Clang Release (hardened; also shows the -O2-only warnings)",
       "inherits": "linux-base",
-      "cacheVariables": { "CMAKE_CXX_COMPILER": "clang++", "CMAKE_BUILD_TYPE": "Release" }
+      "cacheVariables": { "CMAKE_C_COMPILER": "clang", "CMAKE_CXX_COMPILER": "clang++", "CMAKE_BUILD_TYPE": "Release" }
     },
     {
       "name": "linux-gcc-asan-ubsan",
       "displayName": "GCC Debug + ASan + UBSan + checked STL",
       "inherits": "linux-base",
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "g++",
+        "CMAKE_C_COMPILER": "gcc", "CMAKE_CXX_COMPILER": "g++",
         "CMAKE_BUILD_TYPE": "Debug",
         "SANDBOX_ENABLE_ASAN": "ON",
         "SANDBOX_ENABLE_UBSAN": "ON",
@@ -105,7 +105,7 @@
       "displayName": "Clang Debug + ASan + UBSan + checked STL",
       "inherits": "linux-base",
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_C_COMPILER": "clang", "CMAKE_CXX_COMPILER": "clang++",
         "CMAKE_BUILD_TYPE": "Debug",
         "SANDBOX_ENABLE_ASAN": "ON",
         "SANDBOX_ENABLE_UBSAN": "ON",
@@ -117,7 +117,7 @@
       "displayName": "Clang Debug + ThreadSanitizer",
       "inherits": "linux-base",
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_C_COMPILER": "clang", "CMAKE_CXX_COMPILER": "clang++",
         "CMAKE_BUILD_TYPE": "Debug",
         "SANDBOX_ENABLE_TSAN": "ON"
       }
@@ -127,7 +127,7 @@
       "displayName": "Clang RelWithDebInfo (builds *-fuzz targets)",
       "inherits": "linux-base",
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_C_COMPILER": "clang", "CMAKE_CXX_COMPILER": "clang++",
         "CMAKE_BUILD_TYPE": "RelWithDebInfo"
       }
     },
@@ -136,7 +136,7 @@
       "displayName": "Clang Debug + clang-tidy + cppcheck",
       "inherits": "linux-base",
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_C_COMPILER": "clang", "CMAKE_CXX_COMPILER": "clang++",
         "CMAKE_BUILD_TYPE": "Debug",
         "SANDBOX_ENABLE_CLANG_TIDY": "ON",
         "SANDBOX_ENABLE_CPPCHECK": "ON"

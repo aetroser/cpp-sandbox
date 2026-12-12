@@ -23,6 +23,7 @@
 
 include_guard(GLOBAL)
 include(CheckCXXCompilerFlag)
+include(CheckCCompilerFlag)
 
 # ---------------------------------------------------------------------------
 # Options
@@ -67,15 +68,28 @@ endif()
 # across GCC/Clang versions and architectures (e.g. -mbranch-protection is
 # AArch64-only, -fzero-init-padding-bits needs GCC 15). Skipped flags are
 # collected and printed once at the end, so a silently dropped flag is visible.
+#
+# Each flag is checked separately for C++ and for C and applied per language, so
+# C++-only warnings (-Wold-style-cast, -Wnon-virtual-dtor, ...) never reach .c files:
+# GCC only warns about those for C, and -Werror would turn that into a build error.
 set_property(GLOBAL PROPERTY SANDBOX_SKIPPED_FLAGS "")
+set_property(GLOBAL PROPERTY SANDBOX_SKIPPED_C_FLAGS "")
 function(_sandbox_add_flags target)
   foreach(flag IN LISTS ARGN)
     string(MAKE_C_IDENTIFIER "SANDBOX_HAS_${flag}" var)
     check_cxx_compiler_flag("${flag}" ${var})
     if(${var})
-      target_compile_options(${target} INTERFACE "${flag}")
+      target_compile_options(${target} INTERFACE "$<$<COMPILE_LANGUAGE:CXX>:${flag}>")
     else()
       set_property(GLOBAL APPEND PROPERTY SANDBOX_SKIPPED_FLAGS "${flag}")
+    endif()
+
+    string(MAKE_C_IDENTIFIER "SANDBOX_C_HAS_${flag}" cvar)
+    check_c_compiler_flag("${flag}" ${cvar})
+    if(${cvar})
+      target_compile_options(${target} INTERFACE "$<$<COMPILE_LANGUAGE:C>:${flag}>")
+    else()
+      set_property(GLOBAL APPEND PROPERTY SANDBOX_SKIPPED_C_FLAGS "${flag}")
     endif()
   endforeach()
 endfunction()
@@ -88,8 +102,10 @@ add_library(sandbox_warnings INTERFACE)
 if(SANDBOX_IS_CL)
   # Jason Turner's MSVC set (cpp-best-practices), plus UTF-8 and standard __cplusplus.
   # /Wall is deliberately not used: it is mostly noise from the standard library.
+  # /permissive- and /Zc:__cplusplus are C++-only switches, so .c files don't get them.
   target_compile_options(sandbox_warnings INTERFACE
-    /W4 /permissive- /utf-8 /Zc:__cplusplus /external:W0
+    /W4 /utf-8 /external:W0
+    "$<$<COMPILE_LANGUAGE:CXX>:/permissive-;/Zc:__cplusplus>"
     /w14242 /w14254 /w14263 /w14265 /w14287 /we4289 /w14296 /w14311
     /w14545 /w14546 /w14547 /w14549 /w14555 /w14619 /w14640 /w14826
     /w14905 /w14906 /w14928)
@@ -168,6 +184,7 @@ if(_sandbox_sanitizers_on)
     # CMake enables in Debug by default. (If you ever copy Visual Studio's template
     # CMakeLists, also drop its EditAndContinue /ZI setting: ASan needs /Zi.)
     string(REGEX REPLACE "/RTC[1csu]+" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
+    string(REGEX REPLACE "/RTC[1csu]+" "" CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG}")
     string(REGEX REPLACE "/INCREMENTAL(:NO)?" "/INCREMENTAL:NO"
            CMAKE_EXE_LINKER_FLAGS_DEBUG "${CMAKE_EXE_LINKER_FLAGS_DEBUG}")
 
@@ -376,4 +393,13 @@ get_property(_sandbox_skipped GLOBAL PROPERTY SANDBOX_SKIPPED_FLAGS)
 if(_sandbox_skipped)
   list(JOIN _sandbox_skipped " " _sandbox_skipped_str)
   message(STATUS "Flags not supported by ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION} (skipped): ${_sandbox_skipped_str}")
+endif()
+get_property(_sandbox_skipped_c GLOBAL PROPERTY SANDBOX_SKIPPED_C_FLAGS)
+if(_sandbox_skipped_c)
+  list(JOIN _sandbox_skipped_c " " _sandbox_skipped_c_str)
+  message(STATUS "Flags not used for C files (C++-only, or not supported by ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}): ${_sandbox_skipped_c_str}")
+endif()
+if(NOT CMAKE_C_COMPILER_ID STREQUAL CMAKE_CXX_COMPILER_ID)
+  message(WARNING "C compiler (${CMAKE_C_COMPILER_ID}) differs from the C++ compiler (${CMAKE_CXX_COMPILER_ID}). "
+                  "Set CMAKE_C_COMPILER in the preset to match, or the C exercises get the wrong flags.")
 endif()
