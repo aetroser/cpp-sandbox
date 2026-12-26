@@ -61,7 +61,7 @@ namespace
 			}
 			else
 			{
-				if (lhs < 0 || rhs < 0 || mid < 0)
+				if (rhs > std::numeric_limits<int>::max() - lhs)
 					return -1;
 
 				mid = (lhs + rhs) / 2;
