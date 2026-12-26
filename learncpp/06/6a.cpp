@@ -55,16 +55,14 @@ namespace
 
 		while (lhs < rhs)
 		{
-			if constexpr (!UseNaiveImpl)
-			{
-				mid = static_cast<int>(op(lhs, rhs));
-			}
-			else
+			if constexpr (UseNaiveImpl)
 			{
 				if (rhs > std::numeric_limits<int>::max() - lhs)
 					return -1;
 
 				mid = (lhs + rhs) / 2;
+			} else {
+				mid = static_cast<int>(op(lhs, rhs));
 			}
 
 			if (n > mid)
