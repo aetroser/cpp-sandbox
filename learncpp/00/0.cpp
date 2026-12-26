@@ -1,6 +1,6 @@
 /**
  * @file      0.cpp
- * @brief     TODO: wyswietlanie trojkata
+ * @brief     wyswietlanie trojkata
  *
  * @author    aetroser
  * @date      2026-12-26

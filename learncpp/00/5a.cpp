@@ -1,6 +1,6 @@
 /**
  * @file      5a.cpp
- * @brief     TODO: slowo jako liczba
+ * @brief     slowo jako liczba
  *
  * @author    aetroser
  * @date      2026-12-26
