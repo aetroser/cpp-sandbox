@@ -1,3 +1,5 @@
+// R004.cpp
+
 #include <iostream>
 #include <vector>
 #include <algorithm>
@@ -87,7 +89,7 @@ int main()
 	remove_invalid_entries(vec);
 	
 	std::cout << "Entries after removal: " << vec.size() << '\n';
-	std::cout << "Loss approx. " << std::setprecision(4) << static_cast<double>(prev_size - vec.size()) / prev_size * 100 << "%\n";
+	std::cout << "Loss approx. " << std::setprecision(4) << static_cast<double>(prev_size - vec.size()) / static_cast<double>(prev_size) * 100 << "%\n";
 
 	return 0;
 }

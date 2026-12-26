@@ -38,7 +38,7 @@ Checks: >
 # Every finding fails the build. Set to '' while cleaning up an older exercise.
 WarningsAsErrors: '*'
 
-# Only report problems in this repo's own code (exercises/ and libs/), not in
+# Only report problems in this repo's own code (the program folders and libs/), not in
 # vcpkg/system headers. [/\\] matches both / and \ so it also works on Windows.
-HeaderFilterRegex: '(exercises|libs)[/\\]'
+HeaderFilterRegex: '(learncpp|workbook|ppi|misc|libs)[/\\]'
 FormatStyle: none

@@ -1,3 +1,5 @@
+// R002.cpp
+
 #include <iostream>
 #include <vector>
 #include <cstdint>
@@ -120,7 +122,7 @@ namespace
 
 		for (auto& cases : tests)
 		{
-			cases.resize(random_range(0ULL, max_cases_per_test_count));
+			cases.resize(random_range<size_t>(0, max_cases_per_test_count));
 			
 			// and equivalent using one of std::ranges functions would be std::ranges::generate(cases, [&] { return random_range(case_min_val, case_max_val); });
 			for (auto& case_v : cases)

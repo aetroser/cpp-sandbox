@@ -1,0 +1,16 @@
+/**
+ * @file      @FILE_NAME@
+ * @brief     TODO: describe this file in one sentence.
+ *
+ * @author    @SANDBOX_AUTHOR@
+ * @date      @FILE_DATE@
+ *
+ * @copyright Copyright (c) @FILE_YEAR@ @SANDBOX_AUTHOR@
+ */
+
+#ifndef @FILE_GUARD@
+#define @FILE_GUARD@
+
+
+
+#endif // @FILE_GUARD@

@@ -7,6 +7,7 @@
 #   sandbox_hardening   run-time protections that do NOT hide bugs
 #   sandbox_stl_checks  checked standard library (libstdc++ _GLIBCXX_DEBUG, opt-in)
 #   sandbox_sanitizers  instrumentation (test builds)
+#   sandbox_tutorial_code  relaxes one warning for tutorial code (learncpp/)
 # and two helpers:
 #   sandbox_apply_options(<target>)  for normal exercises and libs
 #   sandbox_make_fuzzer(<target>)    for libFuzzer exercises (Clang, GNU-style driver only)
@@ -152,6 +153,18 @@ else()
   endif()
   if(SANDBOX_WARNINGS_AS_ERRORS)
     target_compile_options(sandbox_warnings INTERFACE -Werror)
+  endif()
+endif()
+
+# Tutorial code defines plain global functions in one file, without static or a
+# header. That is fine there, so switch off the one warning about it. Link this
+# AFTER sandbox_warnings: for -W flags the last one wins.
+add_library(sandbox_tutorial_code INTERFACE)
+if(SANDBOX_IS_GNU_STYLE)
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_compile_options(sandbox_tutorial_code INTERFACE -Wno-missing-declarations)
+  else()
+    target_compile_options(sandbox_tutorial_code INTERFACE -Wno-missing-prototypes)
   endif()
 endif()
 

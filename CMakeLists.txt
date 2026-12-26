@@ -1,9 +1,15 @@
 cmake_minimum_required(VERSION 3.21)   # 3.21 for CMakePresets.json version 3
-project(cpp_sandbox LANGUAGES C CXX)     # C too: some exercises (e.g. PPI) are plain C
+project(cpp_sandbox LANGUAGES C CXX)     # C too: ppi/ is plain C
 
 if(NOT DEFINED CMAKE_CXX_STANDARD)       # lets a preset / -D override it
-  set(CMAKE_CXX_STANDARD 20)
+  # C++26 where both CMake and the compiler know it, otherwise C++23 (the minimum).
+  if("cxx_std_26" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
+    set(CMAKE_CXX_STANDARD 26)
+  else()
+    set(CMAKE_CXX_STANDARD 23)
+  endif()
 endif()
+message(STATUS "C++ standard: C++${CMAKE_CXX_STANDARD} (${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION})")
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 if(NOT DEFINED CMAKE_C_STANDARD)
@@ -17,155 +23,52 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
 endif()
 
-# Warnings, hardening, sanitizers, static analysis, fuzzing.
-include("${CMAKE_CURRENT_LIST_DIR}/cmake/ProjectOptions.cmake")
-
 # ---------------------------------------------------------------------------
-# Layout
+# Layout: one .cpp/.c file with main() = one program
 #
-#   exercises/<ID>-<name>/*.cpp|*.c   one executable per folder (C, C++ or mixed).
-#                                 <ID> = 3 hex digits, e.g. 00F.
-#                                 If several files in the folder define main()
-#                                 (e.g. zad1.c, zad2.c, zad3.c), each of them becomes
-#                                 its own executable <ID>-<name>-<file>, linked with
-#                                 the folder's files that have no main().
-#   exercises/<ID>-<name>/deps.cmake   optional; runs with ${name} and ${dir} set,
-#                                 e.g.  target_link_libraries(${name} PRIVATE libs::mathx)
-#                                 (with several main()s it runs once per executable)
-#   libs/<name>/                  code shared between exercises (the "prerequisites").
-#                                 *.cpp/*.c -> static library, headers only -> header-only.
-#                                 Include as <name/file.hpp>; link as libs::<name>.
+#   learncpp/05/5a-slowo.cpp         -> learncpp-05-5a-slowo
+#   workbook/R001.cpp                -> workbook-R001
+#   learncpp/02/2-tower/main.cpp     -> learncpp-02-2-tower. A main.cpp turns its folder
+#                                       into one program: the other files there that have
+#                                       no main() are linked in automatically.
+#   anywhere/some-fuzz.cpp           -> libFuzzer target (Clang only), no main()
 #
-# Build and run ONE exercise (its libs are built, nothing else):
-#   cmake --build --preset <preset> --target run-00F       # build + run
-#   cmake --build --preset <preset> --target build-00F     # build only
-#   cmake --build --preset <preset> --target run-00F-zad2  # one of several main()s
-# A bare `cmake --build --preset <preset>` builds every exercise.
-# In Visual Studio: startup item "Current Document" + F5 runs the exercise whose
-# file is open in the editor.
+# A program that needs .cpp files from other places lists them in a file with the same
+# name and the extension .cmake, e.g. learncpp/05/5a-slowo.cmake:
+#
+#   sandbox_use(helper.cpp workbook/numbers.cpp libs::mathx)
+#
+# Paths start at the program's own folder or at the root of the repo. Any other CMake
+# command works there too; ${name} is the program: target_link_libraries(${name} PRIVATE tbb).
+# Headers need no entry: #include "workbook/numbers.h" works from every program.
+#
+#   libs/<name>/                     code shared by many programs, compiled once.
+#                                    *.cpp/*.c -> static library, headers only -> header-only.
+#                                    Include as <name/file.hpp>; link as libs::<name>.
+#
+# Building compiles only what you ask for:
+#   cmake --build --preset <preset> --target learncpp-05-5a-slowo      # compile one program
+#   cmake --build --preset <preset> --target run-learncpp-05-5a-slowo  # ... and run it
+#   cmake --build --preset <preset> --target everything                # compile them all
+# A bare `cmake --build --preset <preset>` (Build All in Visual Studio) compiles
+# nothing: it only refreshes the list of programs after you add a file, and gives new
+# empty files their header comment.
+# In Visual Studio: pick the program (e.g. learncpp-00-1.exe) in the startup item list
+# next to the green arrow, then F5 builds and runs only that one. Do not use "Current
+# Document": here it builds "all" and stops with "Target missing executable".
 # ---------------------------------------------------------------------------
 
-# Shared libraries ----------------------------------------------------------
-file(GLOB lib_dirs LIST_DIRECTORIES true CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/libs/*")
-foreach(dir IN LISTS lib_dirs)
-  if(NOT IS_DIRECTORY "${dir}")
-    continue()
-  endif()
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/ProjectOptions.cmake")   # warnings, sanitizers, ...
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/NewFiles.cmake")         # header comments for new files
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/Programs.cmake")         # finds the programs
 
-  get_filename_component(lib "${dir}" NAME)
-  file(GLOB srcs CONFIGURE_DEPENDS "${dir}/*.cpp" "${dir}/*.c")
-  if(srcs)
-    add_library(${lib} STATIC ${srcs})
-    target_include_directories(${lib} PUBLIC "${PROJECT_SOURCE_DIR}/libs")
-    sandbox_apply_options(${lib})
-  else()
-    add_library(${lib} INTERFACE)
-    target_include_directories(${lib} INTERFACE "${PROJECT_SOURCE_DIR}/libs")
-  endif()
-  # The :: name makes a typo in target_link_libraries a configure-time error
-  # instead of a silent "-lmathxx" link failure.
-  add_library(libs::${lib} ALIAS ${lib})
-endforeach()
+# Folders with programs. A new one needs only its name added here.
+set(SANDBOX_FOLDERS learncpp workbook ppi misc)
 
-# Exercises -----------------------------------------------------------------
+# New, still empty .cpp and .hpp files get a header comment (cmake/templates/). This has to
+# run first: it changes the files that the two calls below read.
+set(SANDBOX_AUTHOR "aetroser")
+sandbox_fill_new_files(${SANDBOX_FOLDERS} libs)
 
-# One executable <name> with targets build-<id> / run-<id>, from the given sources.
-function(sandbox_add_exercise name id dir)
-  add_executable(${name} ${ARGN})
-  sandbox_apply_options(${name})
-
-  # build-<ID>: build only this exercise (+ the libs it links).
-  add_custom_target(build-${id})
-  add_dependencies(build-${id} ${name})
-
-  # run-<ID>: build it, then run it from its own folder (so it can read files next
-  # to main.cpp), with the sanitizer run-time options set. Never add the ALL
-  # keyword here: a plain build would then RUN every exercise.
-  add_custom_target(run-${id}
-    COMMAND ${CMAKE_COMMAND} -E env ${SANDBOX_RUN_ENV} "$<TARGET_FILE:${name}>"
-    WORKING_DIRECTORY "${dir}"
-    USES_TERMINAL
-    VERBATIM)
-  add_dependencies(run-${id} ${name})
-
-  # Optional per-exercise setup: link libs/, SFML, ... ${name} and ${dir} are available.
-  if(EXISTS "${dir}/deps.cmake")
-    include("${dir}/deps.cmake")
-  endif()
-endfunction()
-
-# Crude but sufficient: a line that starts with "int main(", "auto main(" or "void main(".
-function(_sandbox_has_main out file)
-  file(STRINGS "${file}" hits REGEX "^[ \t]*(int|auto|void)[ \t]+main[ \t]*\\(")
-  if(hits)
-    set(${out} TRUE PARENT_SCOPE)
-  else()
-    set(${out} FALSE PARENT_SCOPE)
-  endif()
-endfunction()
-
-# Folder names ending in "-fuzz" become libFuzzer targets (Clang only; skipped elsewhere).
-file(GLOB exercise_dirs LIST_DIRECTORIES true CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/exercises/*")
-set(seen_ids "")
-foreach(dir IN LISTS exercise_dirs)
-  if(NOT IS_DIRECTORY "${dir}")
-    continue()
-  endif()
-
-  get_filename_component(name "${dir}" NAME)
-  file(GLOB srcs CONFIGURE_DEPENDS "${dir}/*.cpp" "${dir}/*.c")
-  if(NOT srcs)
-    continue()
-  endif()
-  # Headers are listed only so Visual Studio knows which exercise they belong to.
-  file(GLOB hdrs CONFIGURE_DEPENDS "${dir}/*.h" "${dir}/*.hpp")
-
-  if(NOT name MATCHES "^([0-9A-F][0-9A-F][0-9A-F])-.+")
-    message(FATAL_ERROR "exercises/${name}: folder names must look like 00F-some-name "
-                        "(three hex digits in CAPITALS, a dash, a name)")
-  endif()
-  set(id "${CMAKE_MATCH_1}")
-  if(id IN_LIST seen_ids)
-    message(FATAL_ERROR "exercises/${name}: another exercise already uses ID ${id}")
-  endif()
-  list(APPEND seen_ids "${id}")
-
-  if(name MATCHES "-fuzz$")
-    if(NOT SANDBOX_CAN_FUZZ)
-      message(STATUS "Skipping ${name}: fuzz targets need Clang + libFuzzer (use a linux-clang-* preset)")
-      continue()
-    endif()
-    add_executable(${name} ${srcs} ${hdrs})
-    sandbox_make_fuzzer(${name})
-    add_custom_target(build-${id})
-    add_dependencies(build-${id} ${name})
-    if(EXISTS "${dir}/deps.cmake")
-      include("${dir}/deps.cmake")
-    endif()
-    continue()
-  endif()
-
-  set(mains "")
-  set(others "")
-  foreach(src IN LISTS srcs)
-    _sandbox_has_main(has_main "${src}")
-    if(has_main)
-      list(APPEND mains "${src}")
-    else()
-      list(APPEND others "${src}")
-    endif()
-  endforeach()
-
-  list(LENGTH mains n_mains)
-  if(n_mains LESS_EQUAL 1)
-    # The usual case: the whole folder is one program.
-    sandbox_add_exercise(${name} ${id} "${dir}" ${srcs} ${hdrs})
-  else()
-    # Several independent programs in one folder: <name>-<file>, build-<ID>-<file>, ...
-    foreach(src IN LISTS mains)
-      get_filename_component(stem "${src}" NAME_WE)
-      string(REGEX REPLACE "[^A-Za-z0-9_-]" "_" stem "${stem}")
-      sandbox_add_exercise(${name}-${stem} ${id}-${stem} "${dir}" "${src}" ${others} ${hdrs})
-    endforeach()
-  endif()
-endforeach()
+sandbox_add_libs(libs)
+sandbox_add_programs(${SANDBOX_FOLDERS})
